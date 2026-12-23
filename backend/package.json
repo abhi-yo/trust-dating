@@ -1,0 +1,21 @@
+{
+  "name": "datetrust-sync-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Optional DateTrust sync API in front of Neon Postgres",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "migrate": "node dist/migrate.js",
+    "start": "node dist/server.js",
+    "dev": "npm run build && npm run migrate && npm start"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/pg": "^8.11.10",
+    "typescript": "^5.0.0"
+  }
+}

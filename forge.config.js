@@ -27,6 +27,7 @@ module.exports = {
     ignore: [
       /^\/renderer(?!-dist)/, // Ignore renderer source but keep renderer-dist
       /^\/src/, // Ignore src directory entirely (we include built version in build/)
+      /^\/backend/, // Optional sync backend is deployed separately
 
       /\.ts$/, // Ignore TypeScript source files
       /\.tsx$/, // Ignore TypeScript React source files

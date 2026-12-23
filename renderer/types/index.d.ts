@@ -416,6 +416,58 @@ interface ElectronAPI {
     path?: string;
     message?: string;
   }>;
+
+  getNeonSyncStatus: () => Promise<{
+    enabled: boolean;
+    active: boolean;
+    backendUrl: string;
+    syncKey: string;
+    lastSyncAt: number | null;
+    lastError: string | null;
+  }>;
+  setNeonSyncEnabled: (enabled: boolean) => Promise<{
+    enabled: boolean;
+    active: boolean;
+    backendUrl: string;
+    syncKey: string;
+    lastSyncAt: number | null;
+    lastError: string | null;
+  }>;
+  neonSyncRegister: (backendUrl: string) => Promise<{
+    enabled: boolean;
+    active: boolean;
+    backendUrl: string;
+    syncKey: string;
+    lastSyncAt: number | null;
+    lastError: string | null;
+  }>;
+  neonSyncLogin: (payload: {
+    backendUrl: string;
+    syncKey: string;
+  }) => Promise<{
+    enabled: boolean;
+    active: boolean;
+    backendUrl: string;
+    syncKey: string;
+    lastSyncAt: number | null;
+    lastError: string | null;
+  }>;
+  neonSyncNow: () => Promise<{
+    enabled: boolean;
+    active: boolean;
+    backendUrl: string;
+    syncKey: string;
+    lastSyncAt: number | null;
+    lastError: string | null;
+  }>;
+  neonSyncRestore: () => Promise<{
+    enabled: boolean;
+    active: boolean;
+    backendUrl: string;
+    syncKey: string;
+    lastSyncAt: number | null;
+    lastError: string | null;
+  }>;
 }
 
 declare global {

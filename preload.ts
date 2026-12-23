@@ -165,6 +165,17 @@ contextBridge.exposeInMainWorld("electronAPI", {
   exportVerificationReport: (verificationData: any) =>
     ipcRenderer.invoke("export-verification-report", verificationData),
 
+  // Optional Neon sync
+  getNeonSyncStatus: () => ipcRenderer.invoke("get-neon-sync-status"),
+  setNeonSyncEnabled: (enabled: boolean) =>
+    ipcRenderer.invoke("set-neon-sync-enabled", enabled),
+  neonSyncRegister: (backendUrl: string) =>
+    ipcRenderer.invoke("neon-sync-register", backendUrl),
+  neonSyncLogin: (payload: { backendUrl: string; syncKey: string }) =>
+    ipcRenderer.invoke("neon-sync-login", payload),
+  neonSyncNow: () => ipcRenderer.invoke("neon-sync-now"),
+  neonSyncRestore: () => ipcRenderer.invoke("neon-sync-restore"),
+
   // Remove listeners
   removeAllListeners: (channel: string) =>
     ipcRenderer.removeAllListeners(channel),

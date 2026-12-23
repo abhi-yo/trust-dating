@@ -39,6 +39,17 @@ export default function Settings() {
     model: "",
     endpoint: "",
   });
+  const [syncStatus, setSyncStatus] = useState({
+    enabled: false,
+    active: false,
+    backendUrl: "",
+    syncKey: "",
+    lastSyncAt: null as number | null,
+    lastError: null as string | null,
+  });
+  const [syncBackendUrl, setSyncBackendUrl] = useState("");
+  const [syncKeyInput, setSyncKeyInput] = useState("");
+  const [syncBusy, setSyncBusy] = useState(false);
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -83,6 +94,15 @@ export default function Settings() {
           setApiUsage(usage);
         } catch (error) {
           console.error("Failed to load API usage:", error);
+        }
+
+        try {
+          const status = await window.electronAPI.getNeonSyncStatus();
+          setSyncStatus(status);
+          setSyncBackendUrl(status.backendUrl || "");
+          setSyncKeyInput(status.syncKey || "");
+        } catch (error) {
+          console.error("Failed to load Neon sync settings:", error);
         }
       } catch (error) {
         console.error("Failed to load settings:", error);
@@ -193,6 +213,26 @@ export default function Settings() {
       setApiKey("");
     }
     setShowKey(!showKey);
+  };
+
+  const applySyncStatus = (status: typeof syncStatus) => {
+    setSyncStatus(status);
+    setSyncBackendUrl(status.backendUrl || "");
+    if (status.syncKey) setSyncKeyInput(status.syncKey);
+  };
+
+  const runSyncAction = async (action: () => Promise<typeof syncStatus>) => {
+    setSyncBusy(true);
+    try {
+      applySyncStatus(await action());
+    } catch (error: any) {
+      setSyncStatus((current) => ({
+        ...current,
+        lastError: error?.message || "Sync failed",
+      }));
+    } finally {
+      setSyncBusy(false);
+    }
   };
 
   const testClipboardDetection = async () => {
@@ -739,6 +779,190 @@ export default function Settings() {
         </div>
       </div>
 
+      {/* Optional Neon sync */}
+      <div style={{ marginBottom: "32px" }}>
+        <h3
+          style={{
+            fontSize: "14px",
+            fontWeight: "500",
+            marginBottom: "12px",
+            opacity: 0.9,
+          }}
+        >
+          Sync with Neon
+        </h3>
+        <div
+          style={{
+            background: "rgba(255, 255, 255, 0.05)",
+            borderRadius: "8px",
+            padding: "16px",
+            border: "1px solid rgba(255, 255, 255, 0.1)",
+            fontSize: "12px",
+            lineHeight: "1.5",
+          }}
+        >
+          <div style={{ opacity: 0.8, marginBottom: "12px" }}>
+            Off by default. Local SQLite stays the source of truth. Turn this on
+            only if you run the optional DateTrust sync backend on Neon and want
+            conversations, profile, and insights on another device.
+          </div>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              marginBottom: "12px",
+              cursor: "pointer",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={syncStatus.enabled}
+              onChange={(e) =>
+                runSyncAction(() =>
+                  window.electronAPI.setNeonSyncEnabled(e.target.checked)
+                )
+              }
+            />
+            Enable optional Neon sync
+          </label>
+          <div style={{ marginBottom: "8px", opacity: 0.7 }}>Backend URL</div>
+          <input
+            type="text"
+            value={syncBackendUrl}
+            onChange={(e) => setSyncBackendUrl(e.target.value)}
+            placeholder="https://your-sync-backend.example"
+            style={{
+              width: "100%",
+              marginBottom: "8px",
+              padding: "8px",
+              background: "rgba(255, 255, 255, 0.1)",
+              border: "1px solid rgba(255, 255, 255, 0.2)",
+              borderRadius: "4px",
+              color: "#fff",
+              fontSize: "12px",
+            }}
+          />
+          <div style={{ marginBottom: "8px", opacity: 0.7 }}>Sync key</div>
+          <input
+            type="text"
+            value={syncKeyInput}
+            onChange={(e) => setSyncKeyInput(e.target.value)}
+            placeholder="Paste a sync key to restore on this machine"
+            style={{
+              width: "100%",
+              marginBottom: "12px",
+              padding: "8px",
+              background: "rgba(255, 255, 255, 0.1)",
+              border: "1px solid rgba(255, 255, 255, 0.2)",
+              borderRadius: "4px",
+              color: "#fff",
+              fontSize: "12px",
+            }}
+          />
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            <button
+              disabled={syncBusy}
+              onClick={() =>
+                runSyncAction(() =>
+                  window.electronAPI.neonSyncRegister(syncBackendUrl)
+                )
+              }
+              style={{
+                background: "rgba(255, 255, 255, 0.15)",
+                border: "1px solid rgba(255, 255, 255, 0.3)",
+                borderRadius: "6px",
+                padding: "8px 10px",
+                color: "white",
+                fontSize: "12px",
+                cursor: "pointer",
+              }}
+            >
+              Create sync key
+            </button>
+            <button
+              disabled={syncBusy}
+              onClick={() =>
+                runSyncAction(() =>
+                  window.electronAPI.neonSyncLogin({
+                    backendUrl: syncBackendUrl,
+                    syncKey: syncKeyInput,
+                  })
+                )
+              }
+              style={{
+                background: "rgba(255, 255, 255, 0.15)",
+                border: "1px solid rgba(255, 255, 255, 0.3)",
+                borderRadius: "6px",
+                padding: "8px 10px",
+                color: "white",
+                fontSize: "12px",
+                cursor: "pointer",
+              }}
+            >
+              Sign in with sync key
+            </button>
+            <button
+              disabled={syncBusy || !syncStatus.active}
+              onClick={() => runSyncAction(() => window.electronAPI.neonSyncNow())}
+              style={{
+                background: "rgba(255, 255, 255, 0.15)",
+                border: "1px solid rgba(255, 255, 255, 0.3)",
+                borderRadius: "6px",
+                padding: "8px 10px",
+                color: "white",
+                fontSize: "12px",
+                cursor: "pointer",
+              }}
+            >
+              Sync now
+            </button>
+            <button
+              disabled={syncBusy || !syncStatus.active}
+              onClick={() =>
+                runSyncAction(() => window.electronAPI.neonSyncRestore())
+              }
+              style={{
+                background: "rgba(255, 255, 255, 0.15)",
+                border: "1px solid rgba(255, 255, 255, 0.3)",
+                borderRadius: "6px",
+                padding: "8px 10px",
+                color: "white",
+                fontSize: "12px",
+                cursor: "pointer",
+              }}
+            >
+              Restore from Neon
+            </button>
+          </div>
+          <div style={{ marginTop: "10px", opacity: 0.7 }}>
+            Status:{" "}
+            {syncStatus.active
+              ? "Sync enabled"
+              : syncStatus.enabled
+              ? "Enabled, waiting for backend URL and sync key"
+              : "Local only"}
+            {syncStatus.lastSyncAt
+              ? ` · Last sync ${new Date(syncStatus.lastSyncAt).toLocaleString()}`
+              : ""}
+          </div>
+          {syncStatus.lastError && (
+            <div
+              style={{
+                marginTop: "8px",
+                padding: "8px",
+                borderRadius: "6px",
+                background: "rgba(239, 68, 68, 0.2)",
+                border: "1px solid rgba(239, 68, 68, 0.4)",
+                color: "#fca5a5",
+              }}
+            >
+              {syncStatus.lastError}. The app is still using local data.
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Keyboard Shortcuts */}
       <div style={{ marginBottom: "32px" }}>
         <h3
@@ -866,8 +1090,8 @@ export default function Settings() {
           <div>Smart Dating Assistant v1.0</div>
           <div>Your privacy-focused dating conversation helper</div>
           <div style={{ marginTop: "8px" }}>
-            All data stays on your device. API requests go directly to your
-            chosen provider.
+            All data stays on your device unless you turn on optional Neon sync.
+            API requests go directly to your chosen provider.
           </div>
         </div>
       </div>

@@ -37,6 +37,7 @@ export interface Conversation {
     context: string;
     used: boolean;
   }>;
+  updated_at?: number;
 }
 
 export interface UserProfile {
@@ -71,6 +72,7 @@ export interface UserProfile {
       success_rate: number;
     }>;
   };
+  updated_at?: number;
 }
 
 export interface DatingInsight {
@@ -82,15 +84,36 @@ export interface DatingInsight {
   timestamp: number;
   acted_upon: boolean;
   effectiveness?: number;
+  updated_at?: number;
+}
+
+export interface SaveOptions {
+  fromSync?: boolean;
 }
 
 class DatabaseManager {
   private db: sqlite3.Database | null = null;
   private dbPath: string;
+  private changeListeners: Array<() => void> = [];
 
   constructor() {
     this.dbPath = path.join(app.getPath('userData'), 'dating_assistant.db');
     this.initializeDatabase();
+  }
+
+  onLocalChange(listener: () => void): void {
+    this.changeListeners.push(listener);
+  }
+
+  private notifyLocalChange(options?: SaveOptions): void {
+    if (options?.fromSync) return;
+    for (const listener of this.changeListeners) {
+      try {
+        listener();
+      } catch (error) {
+        console.error('Database change listener failed:', error);
+      }
+    }
   }
 
   private initializeDatabase(): void {
@@ -173,7 +196,7 @@ class DatabaseManager {
     }, 100);
   }
 
-  async saveConversation(conversation: Conversation): Promise<void> {
+  async saveConversation(conversation: Conversation, options?: SaveOptions): Promise<void> {
     return new Promise((resolve, reject) => {
       if (!this.db) {
         reject(new Error('Database not initialized'));
@@ -197,12 +220,15 @@ class DatabaseManager {
         conversation.trust_score,
         conversation.conversation_health,
         JSON.stringify(conversation.advice_history),
-        Date.now()
+        conversation.updated_at || Date.now()
       ];
 
-      this.db.run(sql, params, function(err) {
+      this.db.run(sql, params, (err) => {
         if (err) reject(err);
-        else resolve();
+        else {
+          this.notifyLocalChange(options);
+          resolve();
+        }
       });
     });
   }
@@ -237,7 +263,8 @@ class DatabaseManager {
           last_interaction: row.last_interaction,
           trust_score: row.trust_score,
           conversation_health: row.conversation_health,
-          advice_history: JSON.parse(row.advice_history)
+          advice_history: JSON.parse(row.advice_history),
+          updated_at: row.updated_at
         });
       });
     });
@@ -268,7 +295,8 @@ class DatabaseManager {
           last_interaction: row.last_interaction,
           trust_score: row.trust_score,
           conversation_health: row.conversation_health,
-          advice_history: JSON.parse(row.advice_history)
+          advice_history: JSON.parse(row.advice_history),
+          updated_at: row.updated_at
         }));
 
         resolve(conversations);
@@ -276,7 +304,7 @@ class DatabaseManager {
     });
   }
 
-  async saveUserProfile(profile: UserProfile): Promise<void> {
+  async saveUserProfile(profile: UserProfile, options?: SaveOptions): Promise<void> {
     return new Promise((resolve, reject) => {
       if (!this.db) {
         reject(new Error('Database not initialized'));
@@ -294,12 +322,15 @@ class DatabaseManager {
         JSON.stringify(profile.conversation_patterns),
         JSON.stringify(profile.success_metrics),
         JSON.stringify(profile.learning_data),
-        Date.now()
+        profile.updated_at || Date.now()
       ];
 
-      this.db.run(sql, params, function(err) {
+      this.db.run(sql, params, (err) => {
         if (err) reject(err);
-        else resolve();
+        else {
+          this.notifyLocalChange(options);
+          resolve();
+        }
       });
     });
   }
@@ -329,20 +360,47 @@ class DatabaseManager {
           dating_goals: JSON.parse(row.dating_goals),
           conversation_patterns: JSON.parse(row.conversation_patterns),
           success_metrics: JSON.parse(row.success_metrics),
-          learning_data: JSON.parse(row.learning_data)
+          learning_data: JSON.parse(row.learning_data),
+          updated_at: row.updated_at
         });
       });
     });
   }
 
-  async saveDatingInsight(insight: DatingInsight): Promise<void> {
+  async getAllUserProfiles(): Promise<UserProfile[]> {
     return new Promise((resolve, reject) => {
       if (!this.db) {
         reject(new Error('Database not initialized'));
         return;
       }
 
-      const sql = `INSERT INTO dating_insights 
+      this.db.all(`SELECT * FROM user_profiles`, [], (err, rows: any[]) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+
+        resolve(rows.map(row => ({
+          id: row.id,
+          preferences: JSON.parse(row.preferences),
+          dating_goals: JSON.parse(row.dating_goals),
+          conversation_patterns: JSON.parse(row.conversation_patterns),
+          success_metrics: JSON.parse(row.success_metrics),
+          learning_data: JSON.parse(row.learning_data),
+          updated_at: row.updated_at
+        })));
+      });
+    });
+  }
+
+  async saveDatingInsight(insight: DatingInsight, options?: SaveOptions): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (!this.db) {
+        reject(new Error('Database not initialized'));
+        return;
+      }
+
+      const sql = `INSERT OR REPLACE INTO dating_insights 
         (id, conversation_id, type, message, confidence, timestamp, acted_upon, effectiveness)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
 
@@ -357,9 +415,12 @@ class DatabaseManager {
         insight.effectiveness
       ];
 
-      this.db.run(sql, params, function(err) {
+      this.db.run(sql, params, (err) => {
         if (err) reject(err);
-        else resolve();
+        else {
+          this.notifyLocalChange(options);
+          resolve();
+        }
       });
     });
   }
@@ -386,10 +447,39 @@ class DatabaseManager {
           confidence: row.confidence,
           timestamp: row.timestamp,
           acted_upon: row.acted_upon,
-          effectiveness: row.effectiveness
+          effectiveness: row.effectiveness,
+          updated_at: row.timestamp
         }));
 
         resolve(insights);
+      });
+    });
+  }
+
+  async getAllDatingInsights(): Promise<DatingInsight[]> {
+    return new Promise((resolve, reject) => {
+      if (!this.db) {
+        reject(new Error('Database not initialized'));
+        return;
+      }
+
+      this.db.all(`SELECT * FROM dating_insights ORDER BY timestamp DESC`, [], (err, rows: any[]) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+
+        resolve(rows.map(row => ({
+          id: row.id,
+          conversation_id: row.conversation_id,
+          type: row.type,
+          message: row.message,
+          confidence: row.confidence,
+          timestamp: row.timestamp,
+          acted_upon: row.acted_upon,
+          effectiveness: row.effectiveness,
+          updated_at: row.timestamp
+        })));
       });
     });
   }

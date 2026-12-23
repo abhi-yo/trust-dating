@@ -34,6 +34,7 @@ import { apiKeyManager } from "./src/config/apiKeyManager";
 import { LearningEngine } from "./src/analysis/learningEngine";
 import { SafetyEngine, SafetyAlert } from "./src/safety/safetyEngine";
 import { AiSafetyAnalyzer } from "./src/safety/aiSafetyAnalyzer";
+import { syncManager } from "./src/sync/manager";
 const chokidar = require("chokidar");
 const clipboardy = require("clipboardy");
 const notifier = require("node-notifier");
@@ -1684,6 +1685,43 @@ const initializeDesktopFeatures = () => {
     }
   );
 
+  ipcMain.handle("get-neon-sync-status", async () => syncManager.getStatus());
+  ipcMain.handle("set-neon-sync-enabled", async (_event, enabled: boolean) => {
+    if (!enabled) return syncManager.disable();
+    return syncManager.updateSettings({ enabled: true });
+  });
+  ipcMain.handle(
+    "neon-sync-register",
+    async (_event, backendUrl: string) => {
+      try {
+        return await syncManager.registerAndEnable(backendUrl);
+      } catch (error: any) {
+        return {
+          ...syncManager.getStatus(),
+          lastError: error.message || "Could not create a sync key",
+        };
+      }
+    }
+  );
+  ipcMain.handle(
+    "neon-sync-login",
+    async (_event, payload: { backendUrl: string; syncKey: string }) => {
+      try {
+        return await syncManager.loginAndEnable(
+          payload.backendUrl,
+          payload.syncKey
+        );
+      } catch (error: any) {
+        return {
+          ...syncManager.getStatus(),
+          lastError: error.message || "Could not sign in with that sync key",
+        };
+      }
+    }
+  );
+  ipcMain.handle("neon-sync-now", async () => syncManager.syncNow());
+  ipcMain.handle("neon-sync-restore", async () => syncManager.restore());
+
   ipcMain.handle("get-current-api-key", async () => {
     try {
       const envPath = path.resolve(".env");
@@ -1817,6 +1855,7 @@ async function loadAppSettings() {
 // Initialize verification system when app starts
 app.whenReady().then(async () => {
   await loadAppSettings(); // Load settings first
+  await syncManager.initialize(); // Loads local sync prefs only; no network unless enabled
   // Set Dock icon explicitly in development for macOS
   try {
     if (process.platform === "darwin") {

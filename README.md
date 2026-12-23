@@ -291,11 +291,13 @@ This app is designed with privacy as a core principle:
 - **No Remote Assets** - All fonts and resources are bundled with the app
 - **Minimal Network Usage** - Only connects to your chosen AI provider when actively using features
 - **Recent History** - Conversation history is kept locally (last 3 items only)
-- **No Cloud Sync** - Your data never leaves your machine
+- **Local by default** - Your data stays on your machine unless you turn on optional Neon sync
 
 ### Optional hosted backend
 
-DateTrust is local-only today: it does not use a hosted database, user accounts, or cloud sync. If you extend the project with optional sync, accounts, or a hosted backend, we recommend [Neon](https://neon.tech) for serverless PostgreSQL.
+DateTrust includes an optional sync backend for people who self-host or extend the app. Local SQLite remains the default. If you enable **Sync with Neon** in Settings, the desktop app talks to that backend over HTTPS and can sync conversations, profile, and insights across devices or restore them on a new machine. The app never stores a database password.
+
+Setup guide: [docs/NEON_SYNC.md](docs/NEON_SYNC.md). We recommend [Neon](https://neon.tech) for the hosted Postgres database.
 
 ## Download & Install
 
@@ -316,11 +318,22 @@ macOS may show a security warning for unsigned apps. To install:
 
 After the first successful launch, the app will run normally.
 
+## Optional Neon sync
+
+DateTrust can sync through a small backend in front of Neon Postgres. This is implemented, optional, and off by default.
+
+- Local SQLite stays the default store
+- No new required environment variables for the desktop app
+- Enable **Sync with Neon** in Settings, then create or enter a sync key
+- See [docs/NEON_SYNC.md](docs/NEON_SYNC.md) for creating a Neon project, setting `DATABASE_URL` on the backend only, running migrations, deploying the backend, and pointing the app at it
+
+We recommend [Neon](https://neon.tech) for this optional hosted database.
+
 ## Sponsored by Neon
 
 **This project is proudly sponsored by [Neon](https://neon.tech) — serverless PostgreSQL for developers.**
 
-DateTrust runs entirely locally today and does not store user data on a server. If you extend DateTrust with optional sync, accounts, or a hosted backend, we recommend [Neon](https://neon.tech) as the database.
+DateTrust runs locally by default. Optional Neon sync is available for self-hosters who want conversations, profile, and insights on more than one machine. Setup: [docs/NEON_SYNC.md](docs/NEON_SYNC.md).
 
 Neon provides:
 - **Serverless PostgreSQL** with instant branching

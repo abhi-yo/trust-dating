@@ -2,6 +2,20 @@
 
 An open-source desktop application that provides AI-powered conversation assistance for online dating. The app runs entirely locally on your machine - you just need to provide your own AI API key.
 
+<p align="center">
+  <a href="https://neon.com">
+    <img src="https://img.shields.io/badge/Sponsored%20by-Neon-00E599?style=social&logo=neon&logoColor=white" alt="Sponsored by Neon" />
+  </a>
+</p>
+
+>**This project is proudly sponsored by [Neon](https://neon.tech). Thank you for supporting open source.**
+
+<p align="center">
+  <a href="https://neon.tech">
+    <img src="https://neon.tech/brand/neon-logo-dark-color.svg" alt="Sponsored by Neon" height="40">
+  </a>
+</p>
+
 ## Features
 
 ### Smart Reply Generation
@@ -279,6 +293,10 @@ This app is designed with privacy as a core principle:
 - **Recent History** - Conversation history is kept locally (last 3 items only)
 - **No Cloud Sync** - Your data never leaves your machine
 
+### Optional hosted backend
+
+DateTrust is local-only today: it does not use a hosted database, user accounts, or cloud sync. If you extend the project with optional sync, accounts, or a hosted backend, we recommend [Neon](https://neon.tech) for serverless PostgreSQL.
+
 ## Download & Install
 
 ### Pre-built Applications
@@ -297,6 +315,24 @@ macOS may show a security warning for unsigned apps. To install:
 3. Alternatively, use Terminal: `xattr -d com.apple.quarantine "/Applications/Smart Dating Assistant.app"`
 
 After the first successful launch, the app will run normally.
+
+## Sponsored by Neon
+
+**This project is proudly sponsored by [Neon](https://neon.tech) — serverless PostgreSQL for developers.**
+
+DateTrust runs entirely locally today and does not store user data on a server. If you extend DateTrust with optional sync, accounts, or a hosted backend, we recommend [Neon](https://neon.tech) as the database.
+
+Neon provides:
+- **Serverless PostgreSQL** with instant branching
+- **Automatic scaling** based on your app's needs
+- **Built-in connection pooling** for optimal performance
+- **Database branching** for safe development and testing
+
+<i>Special thanks to Neon for sponsoring this open source project and supporting the developer community!</i>
+
+<a href="https://neon.tech">
+  <img src="https://neon.tech/brand/neon-logo-dark-color.svg" alt="Sponsored by Neon" height="50">
+</a>
 
 ---
 

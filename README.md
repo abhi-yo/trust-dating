@@ -2,20 +2,6 @@
 
 An open-source desktop application that provides AI-powered conversation assistance for online dating. The app runs entirely locally on your machine - you just need to provide your own AI API key.
 
-<p align="center">
-  <a href="https://neon.com">
-    <img src="https://img.shields.io/badge/Sponsored%20by-Neon-00E599?style=social&logo=neon&logoColor=white" alt="Sponsored by Neon" />
-  </a>
-</p>
-
->**This project is proudly sponsored by [Neon](https://neon.tech). Thank you for supporting open source.**
-
-<p align="center">
-  <a href="https://neon.tech">
-    <img src="https://neon.tech/brand/neon-logo-dark-color.svg" alt="Sponsored by Neon" height="40">
-  </a>
-</p>
-
 ## Features
 
 ### Smart Reply Generation
@@ -329,10 +315,6 @@ DateTrust can sync through a small backend in front of Neon Postgres. This is im
 
 We recommend [Neon](https://neon.tech) for this optional hosted database.
 
-## Sponsored by Neon
-
-**This project is proudly sponsored by [Neon](https://neon.tech) — serverless PostgreSQL for developers.**
-
 DateTrust runs locally by default. Optional Neon sync is available for self-hosters who want conversations, profile, and insights on more than one machine. Setup: [docs/NEON_SYNC.md](docs/NEON_SYNC.md).
 
 Neon provides:
@@ -340,12 +322,6 @@ Neon provides:
 - **Automatic scaling** based on your app's needs
 - **Built-in connection pooling** for optimal performance
 - **Database branching** for safe development and testing
-
-<i>Special thanks to Neon for sponsoring this open source project and supporting the developer community!</i>
-
-<a href="https://neon.tech">
-  <img src="https://neon.tech/brand/neon-logo-dark-color.svg" alt="Sponsored by Neon" height="50">
-</a>
 
 ---
 
